@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+    <title>Whisker's Shadow</title>
+    <!-- External Libraries -->
+    <script src="https://cdn.babylonjs.com/babylon.js"></script>
+    
+    <!-- Google Fonts & Font Awesome -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <style>
+        /* General Styles */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body, html {
+            overflow: hidden;
+            width: 100%;
+            height: 100%;
+            font-family: 'Poppins', sans-serif;
+            background: #0a0a1a;
+            color: #fff;
+        }
+        
+        #renderCanvas {
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+        
+        /* In-Game UI */
+        #ui {
+            position: absolute;
+            top: 20px;
+            left: 0;
+            width: 100%;
+            text-align: center;
+            z-index: 10;
+            pointer-events: none;
+        }
+        
+        .stat-container {
+            display: inline-flex;
+            background: rgba(10, 10, 26, 0.85);
+            border-radius: 20px;
+            padding: 12px 25px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(5px);
+        }
+        
+        .stat {
+            display: flex;
+            align-items: center;
+            margin: 0 15px;
+            font-size: 18px;
+        }
+        
+        .stat i { margin-right: 8px; }
+        #score i { color: #f8c301; }
+        #lives i { color: #ff5a5a; }
+        #level i { color: #6a38b3; }
+        
+        /* Main Menu Screen */
+        #startScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at center, #1a1a3a 0%, #0a0a1a 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 20;
+            color: white;
+            transition: opacity 0.8s ease;
+            padding: 20px;
+        }
+        
+        .menu-title {
+            font-size: clamp(2.5rem, 10vw, 5rem);
+            font-weight: 700;
+            color: #f8c301;
+            text-shadow: 0 0 15px rgba(248, 195, 1, 0.7);
+            letter-spacing: 2px;
+            margin-bottom: 20px;
+            animation: glow 2s infinite alternate;
+        }
+
+        .menu-container {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            background: rgba(20, 20, 40, 0.7);
+            border-radius: 15px;
+            padding: 30px;
+            width: 100%;
+            max-width: 650px;
+            border: 1px solid rgba(165, 148, 249, 0.3);
+            text-align: left;
+        }
+
+        .menu-section {
+            margin-bottom: 15px;
+        }
+        .menu-section h2 {
+            color: #a594f9;
+            margin-bottom: 10px;
+            border-bottom: 2px solid #6a38b3;
+            padding-bottom: 5px;
+            font-size: 1.5rem;
+        }
+        .menu-section p, .menu-section li {
+            font-size: 1rem;
+            line-height: 1.6;
+            color: #ddd;
+        }
+        .menu-section ul {
+            list-style: none;
+            padding-left: 0;
+        }
+        .menu-section li {
+            display: flex;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        .menu-section i {
+            color: #6a38b3;
+            margin-right: 12px;
+            width: 20px;
+            text-align: center;
+        }
+
+        #startButton {
+            background: linear-gradient(135deg, #6a38b3 0%, #8a5cd9 100%);
+            color: white;
+            border: none;
+            padding: 18px 45px;
+            font-size: 1.3rem;
+            border-radius: 50px;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(106, 56, 179, 0.4);
+            letter-spacing: 1px;
+            font-weight: bold;
+            align-self: center;
+        }
+        
+        #startButton:hover {
+            transform: scale(1.05);
+            box-shadow: 0 7px 20px rgba(106, 56, 179, 0.6);
+        }
+
+        .credits {
+            position: absolute;
+            bottom: 20px;
+            color: #aaa;
+            font-size: 1rem;
+        }
+        
+        /* Intro Story Screen */
+        #storyScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #0a0a1a;
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 19;
+            opacity: 0;
+            transition: opacity 0.8s ease;
+            padding: 20px;
+            text-align: center;
+        }
+        .story-text {
+            font-size: clamp(1.2rem, 3vw, 1.8rem);
+            max-width: 800px;
+            line-height: 1.7;
+            color: #a594f9;
+            text-shadow: 0 0 10px rgba(165, 148, 249, 0.5);
+            animation: fadeIn 3s forwards;
+        }
+
+        /* Game Over Screen */
+        #gameOver {
+            display: none;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(10, 10, 26, 0.95);
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 30;
+            color: white;
+            opacity: 0;
+            transition: opacity 0.8s ease;
+        }
+        
+        #gameOver h2 {
+            font-size: 3rem;
+            color: #ff5a5a;
+            margin-bottom: 20px;
+        }
+        
+        #finalScore {
+            font-size: 1.5rem;
+            margin-bottom: 30px;
+        }
+        
+        #restartButton {
+            background: linear-gradient(135deg, #6a38b3 0%, #8a5cd9 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            border-radius: 50px;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+        
+        /* XR Button */
+        #xrButton {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(106, 56, 179, 0.5);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 50px;
+            cursor: pointer;
+            z-index: 40;
+        }
+        
+        /* Notification */
+        .notification {
+            position: absolute;
+            top: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(20, 20, 40, 0.9);
+            color: white;
+            padding: 12px 25px;
+            border-radius: 30px;
+            opacity: 0;
+            transition: opacity 0.5s ease, transform 0.5s ease;
+            pointer-events: none;
+            z-index: 15;
+        }
+
+        .notification.show {
+            opacity: 1;
+            transform: translate(-50%, 10px);
+        }
+        
+        /* Mobile Touch Controls */
+        #touchControls {
+            position: absolute;
+            bottom: 30px;
+            left: 30px;
+            z-index: 15;
+            display: none; /* Hidden by default, shown on mobile */
+            gap: 20px;
+            user-select: none;
+        }
+        #joystick {
+            width: 120px;
+            height: 120px;
+            background: rgba(106, 56, 179, 0.2);
+            border: 2px solid rgba(165, 148, 249, 0.4);
+            border-radius: 50%;
+            position: relative;
+        }
+        #joystick-thumb {
+            width: 60px;
+            height: 60px;
+            background: rgba(165, 148, 249, 0.6);
+            border-radius: 50%;
+            position: absolute;
+            top: 30px;
+            left: 30px;
+            transition: transform 0.1s linear;
+        }
+        
+        /* Animations */
+        @keyframes glow {
+            from { text-shadow: 0 0 10px rgba(248, 195, 1, 0.7); }
+            to { text-shadow: 0 0 20px rgba(248, 195, 1, 0.9), 0 0 30px rgba(248, 195, 1, 0.6); }
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            #touchControls {
+                display: block;
+            }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="renderCanvas"></canvas>
+    
+    <!-- In-Game UI -->
+    <div id="ui">
+        <div class="stat-container">
+            <div class="stat" id="score"><i class="fas fa-fish"></i><span>0</span></div>
+            <div class="stat" id="lives"><i class="fas fa-heart"></i><span>9</span></div>
+            <div class="stat" id="level"><i class="fas fa-star"></i><span>1</span></div>
+        </div>
+        <div id="notification" class="notification"></div>
+    </div>
+    
+    <!-- New Main Menu -->
+    <div id="startScreen">
+        <h1 class="menu-title">Whisker's Shadow</h1>
+        <div class="menu-container">
+            <div class="menu-section">
+                <h2>Game Concept</h2>
+                <p>You are a cunning cat under the cover of night, on a mission to snatch as many fish as possible. But beware, a watchful dog guards the yard, and strange objects fall from the sky. Be swift, be silent, be clever!</p>
+            </div>
+            <div class="menu-section">
+                <h2>How to Play</h2>
+                <ul>
+                    <li><i class="fas fa-arrows-alt"></i><strong>Objective:</strong> Collect 5 fish to advance to the next level.</li>
+                    <li><i class="fas fa-keyboard"></i><strong>Desktop:</strong> Use Arrow Keys to move.</li>
+                    <li><i class="fas fa-mobile-screen"></i><strong>Mobile:</strong> Use the on-screen joystick or tilt your device.</li>
+                    <li><i class="fas fa-vr-cardboard"></i><strong>VR/XR:</strong> Use the left controller thumbstick.</li>
+                    <li><i class="fas fa-shield-alt"></i><strong>Power-up:</strong> Grab the glowing catnip for temporary invincibility!</li>
+                </ul>
+            </div>
+            <button id="startButton">PLAY</button>
+        </div>
+        <div class="credits">Made By Abdullah Bhatti</div>
+    </div>
+
+    <!-- Intro Story -->
+    <div id="storyScreen">
+        <p class="story-text">
+            The moon is high, the humans are asleep...<br>
+            It's the perfect time for a heist.<br>
+            They say legendary fish glow in this yard, but a grumpy dog stands watch.<br>
+            Tonight, I feast!
+        </p>
+    </div>
+    
+    <!-- Game Over Screen -->
+    <div id="gameOver">
+        <h2>Game Over</h2>
+        <p id="finalScore">You collected 0 fish</p>
+        <button id="restartButton">PLAY AGAIN</button>
+    </div>
+
+    <!-- Touch Controls -->
+    <div id="touchControls">
+        <div id="joystick">
+            <div id="joystick-thumb"></div>
+        </div>
+    </div>
+    
+    <button id="xrButton">ENTER XR</button>
+
+    <script>
+        // =============================================
+        // GAME STATE VARIABLES
+        // =============================================
+        let score = 0, lives = 9, level = 1;
+        let gameActive = false, isInXR = false;
+        let cat, ground, dog, powerUp = null;
+        let obstacles = [], fishes = [];
+        let engine, scene, xrHelper;
+        let moveLeft = false, moveRight = false, moveUp = false, moveDown = false;
+        let audioContext;
+        let isInvincible = false, invincibleTimer = 0;
+
+        // =============================================
+        // INITIALIZATION
+        // =============================================
+        function initGame() {
+            const canvas = document.getElementById('renderCanvas');
+            engine = new BABYLON.Engine(canvas, true);
+            scene = new BABYLON.Scene(engine);
+            scene.clearColor = new BABYLON.Color3(0.05, 0.05, 0.1);
+
+            const light = new BABYLON.HemisphericLight("light", new BABYLON.Vector3(0, 1, 0), scene);
+            light.intensity = 0.7;
+            const dirLight = new BABYLON.DirectionalLight("dirLight", new BABYLON.Vector3(0, -1, 1), scene);
+            dirLight.intensity = 0.5;
+
+            const camera = new BABYLON.UniversalCamera("camera", new BABYLON.Vector3(0, 8, -12), scene);
+            camera.setTarget(new BABYLON.Vector3(0, 0, 2));
+            camera.attachControl(canvas, true);
+            
+            createGround();
+            createCat();
+            createFishes(5);
+            createDog();
+            createStars();
+            
+            initWebXR();
+            setupDeviceOrientation();
+
+            scene.onBeforeRenderObservable.add(gameLoop);
+
+            window.addEventListener('resize', () => engine.resize());
+            engine.runRenderLoop(() => scene.render());
+        }
+
+        function createGround() {
+            ground = BABYLON.MeshBuilder.CreateGround("ground", {width: 20, height: 20}, scene);
+            const groundMat = new BABYLON.StandardMaterial("groundMat", scene);
+            groundMat.diffuseColor = new BABYLON.Color3(0.1, 0.3, 0.1);
+            ground.material = groundMat;
+            ground.position.y = -0.5;
+            ground.checkCollisions = true;
+        }
+
+        function createStars() {
+            for (let i = 0; i < 200; i++) {
+                const star = BABYLON.MeshBuilder.CreateSphere("star", {diameter: Math.random() * 0.2 + 0.05}, scene);
+                star.position = new BABYLON.Vector3(
+                    Math.random() * 50 - 25,
+                    Math.random() * 20 + 2,
+                    Math.random() * 50 - 25
+                );
+                const starMat = new BABYLON.StandardMaterial("starMat" + i, scene);
+                starMat.emissiveColor = new BABYLON.Color3(1, 1, 1);
+                starMat.disableLighting = true;
+                star.material = starMat;
+            }
+        }
+        
+        async function initWebXR() {
+            try {
+                xrHelper = await scene.createDefaultXRExperienceAsync({ floorMeshes: [ground] });
+                const xrButton = document.getElementById("xrButton");
+                xrButton.onclick = () => xrHelper.baseExperience.enterXRAsync("immersive-vr", "local-floor");
+                
+                xrHelper.baseExperience.onStateChangedObservable.add((state) => {
+                    isInXR = (state === BABYLON.WebXRState.IN_XR);
+                    if (isInXR) {
+                        xrHelper.baseExperience.camera.position.set(0, 5, -10);
+                        xrHelper.baseExperience.camera.setTarget(BABYLON.Vector3.Zero());
+                    }
+                });
+                setupXRControls(xrHelper);
+            } catch (error) {
+                console.error("WebXR not supported or failed to initialize.", error);
+                document.getElementById("xrButton").style.display = "none";
+            }
+        }
+
+        // =============================================
+        // GAME OBJECT CREATION
+        // =============================================
+        function createCat() {
+            cat = BABYLON.MeshBuilder.CreateSphere("catBody", {diameter: 0.8}, scene);
+            cat.position.y = 0;
+            const catMat = new BABYLON.StandardMaterial("catMat", scene);
+            catMat.diffuseColor = new BABYLON.Color3(0.05, 0.05, 0.05);
+            cat.material = catMat;
+
+            const head = BABYLON.MeshBuilder.CreateSphere("head", {diameter:0.5}, scene);
+            head.parent = cat; head.position.set(0, 0.3, 0.2); head.material = catMat;
+            const ear1 = BABYLON.MeshBuilder.CreateCylinder("ear1", {diameterTop:0, height:0.3, diameterBottom:0.2}, scene);
+            ear1.parent = head; ear1.position.set(-0.15, 0.2, 0); ear1.material = catMat;
+            const ear2 = ear1.clone("ear2"); ear2.position.x = 0.15;
+            const tail = BABYLON.MeshBuilder.CreateCylinder("tail", {diameter:0.08, height:1}, scene);
+            tail.parent = cat; tail.position.set(0, 0, -0.5); tail.rotation.x = Math.PI/3; tail.material = catMat;
+            const eyeMat = new BABYLON.StandardMaterial("eyeMat", scene);
+            eyeMat.emissiveColor = new BABYLON.Color3(0.2, 0.8, 0.2);
+            const eye1 = BABYLON.MeshBuilder.CreateSphere("eye1", {diameter: 0.1}, scene);
+            eye1.parent = head; eye1.position.set(-0.12, 0.1, 0.2); eye1.material = eyeMat;
+            const eye2 = eye1.clone("eye2"); eye2.position.x = 0.12;
+            
+            scene.collisionsEnabled = true;
+            cat.checkCollisions = true;
+            cat.ellipsoid = new BABYLON.Vector3(0.4, 0.4, 0.4);
+        }
+
+        function createFishes(count) {
+            fishes.forEach(f => f.dispose());
+            fishes = [];
+            for (let i = 0; i < count; i++) {
+                const fish = BABYLON.MeshBuilder.CreateCylinder("fish", {diameter: 0.3, height: 0.8, tessellation: 6}, scene);
+                fish.position = new BABYLON.Vector3(Math.random() * 18 - 9, 0.2, Math.random() * 18 - 9);
+                fish.rotation.x = Math.PI / 2;
+                const fishMat = new BABYLON.StandardMaterial("fishMat", scene);
+                fishMat.diffuseColor = new BABYLON.Color3(1, 0.7, 0.2);
+                fish.material = fishMat;
+                fish.checkCollisions = true;
+                
+                const anim = new BABYLON.Animation("fishAnim", "position.y", 30, BABYLON.Animation.ANIMATIONTYPE_FLOAT, BABYLON.Animation.ANIMATIONLOOPMODE_CYCLE);
+                anim.setKeys([{ frame: 0, value: 0.2 }, { frame: 30, value: 0.4 }, { frame: 60, value: 0.2 }]);
+                fish.animations = [anim];
+                scene.beginAnimation(fish, 0, 60, true);
+                fishes.push(fish);
+            }
+        }
+        
+        function createDog() {
+            if (dog) dog.dispose();
+            dog = BABYLON.MeshBuilder.CreateCylinder("dog", {diameter: 1, height: 1}, scene);
+            dog.position = new BABYLON.Vector3(0, 0, 10);
+            const dogMat = new BABYLON.StandardMaterial("dogMat", scene);
+            dogMat.diffuseColor = new BABYLON.Color3(0.6, 0.4, 0.2);
+            dog.material = dogMat;
+            dog.checkCollisions = true;
+        }
+
+        function createObstacle() {
+            const obstacle = BABYLON.MeshBuilder.CreateBox("obstacle", {size: 0.6}, scene);
+            obstacle.position = new BABYLON.Vector3(Math.random() * 18 - 9, 10, Math.random() * 18 - 9);
+            const obstacleMat = new BABYLON.StandardMaterial("obstacleMat", scene);
+            obstacleMat.diffuseColor = new BABYLON.Color3(0.8, 0.1, 0.1);
+            obstacle.material = obstacleMat;
+            obstacle.checkCollisions = true;
+            obstacles.push(obstacle);
+        }
+        
+        function createPowerUp() {
+            if (powerUp) return;
+            powerUp = BABYLON.MeshBuilder.CreateSphere("powerup", {diameter: 0.7}, scene);
+            powerUp.position = new BABYLON.Vector3(Math.random() * 18 - 9, 0.5, Math.random() * 18 - 9);
+            const mat = new BABYLON.StandardMaterial("powerupMat", scene);
+            mat.emissiveColor = new BABYLON.Color3(0, 1, 0);
+            mat.alpha = 0.7;
+            powerUp.material = mat;
+            
+            const light = new BABYLON.PointLight("powerupLight", powerUp.position, scene);
+            light.diffuse = new BABYLON.Color3(0, 1, 0);
+            light.intensity = 2;
+            powerUp.light = light;
+        }
+
+        // =============================================
+        // GAME LOOP & UPDATES
+        // =============================================
+        function gameLoop() {
+            if (!gameActive) return;
+            handlePlayerMovement();
+            updateObstacles();
+            updateDog();
+            updatePowerUp();
+            checkCollisions();
+        }
+
+        function updateObstacles() {
+            if (Math.random() < (0.01 + level * 0.005)) createObstacle();
+            for (let i = obstacles.length - 1; i >= 0; i--) {
+                const obstacle = obstacles[i];
+                obstacle.position.y -= 0.1 + (level * 0.02);
+                obstacle.rotation.x += 0.05;
+                if (obstacle.position.y < -5) {
+                    obstacle.dispose();
+                    obstacles.splice(i, 1);
+                }
+            }
+        }
+
+        function updateDog() {
+            const dogSpeed = 0.05 + (level * 0.01);
+            dog.position.z -= dogSpeed;
+            if (dog.position.z < -10) {
+                dog.position.z = 10;
+                dog.position.x = Math.random() * 18 - 9;
+            }
+            dog.lookAt(cat.position);
+        }
+        
+        function updatePowerUp() {
+            if (isInvincible) {
+                invincibleTimer -= engine.getDeltaTime() / 1000;
+                if (invincibleTimer <= 0) {
+                    isInvincible = false;
+                    cat.material.emissiveColor = null;
+                }
+            }
+            if (!powerUp && Math.random() < 0.001) {
+                createPowerUp();
+            }
+        }
+
+        // =============================================
+        // PLAYER CONTROLS
+        // =============================================
+        function handlePlayerMovement() {
+            const moveSpeed = 0.1 + (level * 0.02);
+            if (moveLeft) cat.position.x -= moveSpeed;
+            if (moveRight) cat.position.x += moveSpeed;
+            if (moveUp) cat.position.z += moveSpeed;
+            if (moveDown) cat.position.z -= moveSpeed;
+            
+            cat.rotation.y = Math.atan2(cat.position.x - cat.lastPosition.x, cat.position.z - cat.lastPosition.z);
+            cat.lastPosition = cat.position.clone();
+
+            cat.position.x = Math.max(-9.5, Math.min(9.5, cat.position.x));
+            cat.position.z = Math.max(-9.5, Math.min(9.5, cat.position.z));
+        }
+        
+        function setupXRControls(xrExperience) {
+            xrExperience.input.onControllerAddedObservable.add((controller) => {
+                controller.onMotionControllerInitObservable.add((motionController) => {
+                    if (motionController.handness === "left") {
+                        const thumbstick = motionController.getComponent("xr-standard-thumbstick");
+                        if(thumbstick) {
+                            thumbstick.onAxisValueChangedObservable.add((values) => {
+                                if (!gameActive || !isInXR) return;
+                                moveLeft = values.x < -0.2;
+                                moveRight = values.x > 0.2;
+                                moveDown = values.y > 0.2; // Note: Y is often inverted
+                                moveUp = values.y < -0.2;
+                            });
+                        }
+                    }
+                });
+            });
+        }
+        
+        function setupDeviceOrientation() {
+            if (window.DeviceOrientationEvent) {
+                window.addEventListener('deviceorientation', (e) => {
+                    if (!gameActive || isInXR) return;
+                    cat.position.x += (e.gamma / 45) * 0.2;
+                    cat.position.z += ((e.beta - 45) / 45) * 0.2;
+                });
+            }
+        }
+
+        function setupTouchControls() {
+            const joystick = document.getElementById('joystick');
+            const thumb = document.getElementById('joystick-thumb');
+            let isDragging = false;
+            let startPos = { x: 0, y: 0 };
+            
+            const handleMove = (x, y) => {
+                const rect = joystick.getBoundingClientRect();
+                const dx = x - (rect.left + rect.width / 2);
+                const dy = y - (rect.top + rect.height / 2);
+                const distance = Math.min(rect.width / 2, Math.sqrt(dx * dx + dy * dy));
+                const angle = Math.atan2(dy, dx);
+                
+                thumb.style.transform = `translate(${Math.cos(angle) * distance}px, ${Math.sin(angle) * distance}px)`;
+                
+                moveLeft = dx < -15;
+                moveRight = dx > 15;
+                moveUp = dy < -15;
+                moveDown = dy > 15;
+            };
+
+            const handleEnd = () => {
+                isDragging = false;
+                thumb.style.transform = 'translate(0,0)';
+                moveLeft = moveRight = moveUp = moveDown = false;
+            };
+
+            joystick.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                isDragging = true;
+                handleMove(e.touches[0].clientX, e.touches[0].clientY);
+            }, { passive: false });
+            joystick.addEventListener('touchmove', (e) => {
+                e.preventDefault();
+                if(isDragging) handleMove(e.touches[0].clientX, e.touches[0].clientY);
+            }, { passive: false });
+            joystick.addEventListener('touchend', handleEnd);
+            joystick.addEventListener('touchcancel', handleEnd);
+        }
+
+        // =============================================
+        // COLLISION DETECTION
+        // =============================================
+        function checkCollisions() {
+            // Fish
+            for (let i = fishes.length - 1; i >= 0; i--) {
+                if (cat.intersectsMesh(fishes[i], false)) {
+                    fishes[i].dispose();
+                    fishes.splice(i, 1);
+                    score++;
+                    updateUI();
+                    playSound(500, 0.2, 'sine');
+                    showNotification('+1 Fish!', '#f8c301');
+                    if (fishes.length === 0) levelUp();
+                }
+            }
+            // Obstacles & Dog
+            if (isInvincible) return;
+            for (let i = obstacles.length - 1; i >= 0; i--) {
+                if (cat.intersectsMesh(obstacles[i], false)) {
+                    obstacles[i].dispose();
+                    obstacles.splice(i, 1);
+                    loseLife();
+                }
+            }
+            if (cat.intersectsMesh(dog, false)) {
+                lives = 0;
+                updateUI();
+                playSound(150, 0.5, 'sawtooth');
+                showNotification('Caught by the dog!', '#ff5a5a');
+                endGame();
+            }
+            // Power-up
+            if (powerUp && cat.intersectsMesh(powerUp, false)) {
+                isInvincible = true;
+                invincibleTimer = 5; // 5 seconds
+                cat.material.emissiveColor = new BABYLON.Color3(0, 1, 0);
+                powerUp.light.dispose();
+                powerUp.dispose();
+                powerUp = null;
+                playSound(600, 0.4, 'triangle');
+                showNotification('Catnip! Invincible!', '#00ff00');
+            }
+        }
+        
+        function loseLife() {
+            lives--;
+            updateUI();
+            playSound(200, 0.3, 'square');
+            showNotification('Ouch! -1 Life', '#ff5a5a');
+            const originalColor = cat.material.diffuseColor;
+            cat.material.diffuseColor = new BABYLON.Color3(1,0,0);
+            setTimeout(() => { cat.material.diffuseColor = originalColor; }, 300);
+            if (lives <= 0) endGame();
+        }
+
+        function levelUp() {
+            level++;
+            createFishes(5 + level);
+            updateUI();
+            showNotification(`Level ${level}!`, '#6a38b3');
+            playSound(800, 0.5, 'sine');
+        }
+
+        // =============================================
+        // UI, SOUND, AND GAME STATE
+        // =============================================
+        function showNotification(text, color) {
+            const notification = document.getElementById('notification');
+            notification.textContent = text;
+            notification.style.color = color;
+            notification.classList.add('show');
+            setTimeout(() => notification.classList.remove('show'), 2000);
+        }
+
+        function playSound(frequency, duration, type) {
+            try {
+                if (!audioContext) audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                oscillator.type = type || 'sine';
+                oscillator.frequency.value = frequency;
+                gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.00001, audioContext.currentTime + duration);
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + duration);
+            } catch (e) { console.warn("Web Audio API not supported"); }
+        }
+
+        function updateUI() {
+            document.querySelector('#score span').textContent = score;
+            document.querySelector('#lives span').textContent = lives;
+            document.querySelector('#level span').textContent = level;
+        }
+
+        function startGame() {
+            document.getElementById('startScreen').style.opacity = '0';
+            document.getElementById('storyScreen').style.display = 'flex';
+            
+            setTimeout(() => {
+                document.getElementById('startScreen').style.display = 'none';
+                document.getElementById('storyScreen').style.opacity = '1';
+            }, 800);
+
+            setTimeout(() => document.getElementById('storyScreen').style.opacity = '0', 4800);
+
+            setTimeout(() => {
+                document.getElementById('storyScreen').style.display = 'none';
+                gameActive = true;
+            }, 5600);
+            
+            if (!audioContext) audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        }
+
+        function endGame() {
+            gameActive = false;
+            document.getElementById('finalScore').textContent = `You collected ${score} fish`;
+            document.getElementById('gameOver').style.display = 'flex';
+            setTimeout(() => document.getElementById('gameOver').style.opacity = '1', 10);
+        }
+
+        function restartGame() {
+            score = 0; lives = 9; level = 1;
+            updateUI();
+            
+            cat.position.set(0, 0, 0);
+            
+            createFishes(5);
+            createDog();
+            obstacles.forEach(o => o.dispose());
+            obstacles = [];
+            if(powerUp) {
+                powerUp.light.dispose();
+                powerUp.dispose();
+                powerUp = null;
+            }
+
+            document.getElementById('gameOver').style.opacity = '0';
+            setTimeout(() => document.getElementById('gameOver').style.display = 'none', 800);
+            gameActive = true;
+        }
+
+        // =============================================
+        // EVENT LISTENERS & INITIALIZATION
+        // =============================================
+        window.addEventListener('DOMContentLoaded', () => {
+            initGame();
+            document.getElementById('startButton').addEventListener('click', startGame);
+            document.getElementById('restartButton').addEventListener('click', restartGame);
+            
+            setupKeyboardControls();
+            setupTouchControls();
+            cat.lastPosition = cat.position.clone();
+        });
+
+        function setupKeyboardControls() {
+            const keyState = {};
+            window.addEventListener('keydown', (e) => {
+                if (!gameActive || isInXR) return;
+                keyState[e.key] = true;
+                updateMovementFlags();
+            });
+            window.addEventListener('keyup', (e) => {
+                keyState[e.key] = false;
+                updateMovementFlags();
+            });
+            function updateMovementFlags() {
+                moveLeft = keyState['ArrowLeft'];
+                moveRight = keyState['ArrowRight'];
+                moveUp = keyState['ArrowUp'];
+                moveDown = keyState['ArrowDown'];
+            }
+        }
+    </script>
+</body>
+</html>
